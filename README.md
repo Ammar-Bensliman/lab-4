@@ -1,42 +1,32 @@
-# lab-4
-markdown_content = """# LAB-13 : Bypass de la Détection de Root Android avec Objection
+# LAB 2 : Calculateur d'impôts locaux : Saisie, traitement et affichage
 
-> **Avertissement de sécurité :** Ce lab est réalisé dans un environnement contrôlé à des fins strictement pédagogiques. L'application cible appartient à la famille OWASP UnCrackable.
-
-## 📝 Contexte et Introduction
-Ce lab s'inscrit dans la continuité du **LAB 11 sur Frida**. Cette fois-ci, nous franchissons une étape supérieure en utilisant **Objection**, un toolkit d'exploration mobile basé sur le framework Frida. 
-
-Alors que Frida nécessite l'écriture manuelle de scripts d'injection JavaScript (hooks), Objection fournit une interface en ligne de commande interactive capable d'automatiser les tâches de rétro-ingénierie et de test de pénétration les plus courantes. Parmi ces automatisations, le contournement (bypass) des mécanismes de détection de root est l'une des fonctionnalités les plus puissantes.
-
-L'application cible reste dans la famille **OWASP UnCrackable (Level 1)**, et l'architecture globale repose sur un modèle client-serveur : un agent léger (`frida-server`) s'exécute sur l'appareil Android cible tandis qu'Objection pilote l'analyse depuis la machine de l'auditeur.
-
----
-
-## 🎯 Objectifs du Laboratoire
-1. **Installer** Objection et la suite d'outils Frida sur le poste de travail.
-2. **Déployer et exécuter** le binaire `frida-server` adapté à l'architecture de l'émulateur Android.
-3. **Établir et valider** la communication bidirectionnelle entre le PC et l'appareil mobile via ADB.
-4. **Injecter le gadget Objection** au sein du processus de l'application cible dès son initialisation.
-5. **Exécuter la routine automatisée** de bypass de la détection de root.
-6. **Vérifier le succès de l'opération** et analyser le comportement de l'application avant/après injection.
-7. **Comprendre les limitations** du hook au niveau de la couche d'abstraction Java et appréhender l'utilité de Frida pour le code natif (C/C++).
-
----
-
-## 🛠️ Environnement de Travail
-
-| Élément | Spécification / Détail |
-| :--- | :--- |
-| **Système PC** | Windows (PowerShell ou CMD avec privilèges requis) |
-| **Appareil Android** | Émulateur Android (ex: Genymotion ou Android Studio AVD avec accès Root) |
-| **Outils Requis** | Android Debug Bridge (ADB), Python 3.x, Frida, frida-server, Objection |
-| **Langages sous-jacents** | Python (outils), JavaScript (moteur d'injection de Frida) |
-| **Cible du Test** | Application Android OWASP UnCrackable App (avec détection active de Root) |
+## 📝 Contexte et But du Lab
+L'objectif de ce laboratoire est de créer une application Android permettant de calculer le montant total des impôts locaux d'une habitation. Le calcul se basera sur les critères suivants :
+* Le **nom** du propriétaire.
+* La **surface de la maison** (en m²).
+* Le **nombre de pièces**.
+* La **présence ou non d'une piscine**.
 
 ---
 
 ## 🚀 Guide Opérationnel Étape par Étape
 
-### Étape 1 — Installation d'Objection
+### Étape 1 — Création de l'interface (XML)
+Dans `res/layout/activity_main.xml` :
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="[http://schemas.android.com/apk/res/android](http://schemas.android.com/apk/res/android)"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="20dp">
 
-L'approche moderne et recommandée pour installer Objection consiste à utiliser `pipx`. Cet outil isole l'application et ses dépendances dans un environnement virtuel dédié, évitant ainsi de corrompre l'installation globale de Python sur votre système.
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Calcul des impôts locaux" android:textSize="24sp" android:textStyle="bold" android:gravity="center" android:layout_marginBottom="24dp"/>
+
+    <EditText android:id="@+id/edit_nom" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Nom du propriétaire" android:layout_marginBottom="12dp"/>
+    <EditText android:id="@+id/edit_surface" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Surface (m²)" android:inputType="numberDecimal" android:layout_marginBottom="12dp"/>
+    <EditText android:id="@+id/edit_pieces" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Nombre de pièces" android:inputType="number" android:layout_marginBottom="12dp"/>
+    <CheckBox android:id="@+id/check_piscine" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Présence d'une piscine" android:layout_marginBottom="24dp"/>
+    
+    <Button android:id="@+id/btn_calculer" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Calculer l'impôt" android:layout_marginBottom="24dp"/>
+    <TextView android:id="@+id/txt_resultat" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F" android:gravity="center"/>
+</LinearLayout>
